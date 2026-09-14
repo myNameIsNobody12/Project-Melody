@@ -11,4 +11,5 @@
 * will not require internet for playback
 * will be able to scan database to find songs (search by title artist, album)
 * will be able to search in playlist for songs
+* Shall use Microsoft SQL for the databases construction
 
