@@ -17,8 +17,21 @@ class GameWidget(Widget):
         self._keyboard = None
 
     def _on_key_down(self, keyboard, keycode, text, modifiers):
-        print("Key down has been detected")
+        currentX = self.player.pos[0]
+        currentY = self.player.pos[1]
+        newX = currentX
+        currentY = currentY
 
+        if text = "w":
+            currentY += 1
+        if text = "s":
+            currentY -= 1
+        if text = "a":
+            currentX -= 1
+        if text = "d":
+            currentX += 1
+
+        self.player.pos = (newX, newY)
 
 
 class MyApp(App):
