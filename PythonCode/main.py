@@ -8,26 +8,27 @@ from kivy.uix.label import Label
 from kivy.core.audio import SoundLoader
 
 
-
+# Change the folder path accordingly
+# TO-DO add a way for the user to change the path in-app
 MUSIC_FOLDER = os.path.expanduser("~/Music/Songs")
 
 class MusicPlayerApp(App):
     def build(self):
         print("hello")
 
+        # Initializes sound loader
         self.sound = None
 
+        # Parent layout of app
         main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
         self.label = Label(text="Select a song", size_hint_y=None, height=50)
         main_layout.add_widget(self.label)
 
         scroll = ScrollView(size_hint=(1, 0.7))
-
         song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
         song_layout.bind(minimum_height=song_layout.setter('height'))
 
         found = False
-
         #If music is found
         for file in os.listdir(MUSIC_FOLDER):
             if file.lower().endswith(('.mp3', '.wav')):
