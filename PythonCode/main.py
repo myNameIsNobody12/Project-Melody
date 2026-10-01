@@ -6,11 +6,26 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.core.audio import SoundLoader
+from kivy.uix.textinput import TextInput
 
 
 # Change the folder path accordingly
 # TO-DO add a way for the user to change the path in-app
-MUSIC_FOLDER = os.path.expanduser("~/Downloads")
+MUSIC_FOLDER = os.path.expanduser("~/Music/")
+
+class FilePathInputApp(App):
+    def build(self):
+        main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+
+        self.label = Label(text="Input folder path (Default: \"~/Music/\")", size_hint_y=None, height=50)
+        main_layout.add_widget(self.label)
+
+        text_input = TextInput(hint_text="~/Music/", size_hint_y=None, height=50)
+        main_layout.add_widget(text_input)
+
+
+
+        return main_layout
 
 class MusicPlayerApp(App):
     def build(self):
@@ -84,5 +99,8 @@ class MusicPlayerApp(App):
 
 
 if __name__ == '__main__':
+    app = FilePathInputApp()
+    app.run()
+
     app = MusicPlayerApp()
     app.run()
