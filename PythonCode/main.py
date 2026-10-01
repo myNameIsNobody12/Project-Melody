@@ -10,65 +10,77 @@ from kivy.core.audio import SoundLoader
 
 # Change the folder path accordingly
 # TO-DO add a way for the user to change the path in-app
-MUSIC_FOLDER = os.path.expanduser("~/Music/Songs")
+MUSIC_FOLDER = os.path.expanduser("~/Downloads")
 
 class MusicPlayerApp(App):
     def build(self):
-        print("hello")
-
-        # Initializes sound loader
+        # Initialize sound loader
         self.sound = None
 
         # Parent layout of app
         main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
-        self.label = Label(text="Select a song", size_hint_y=None, height=50)
-        main_layout.add_widget(self.label)
 
+        # Label at the top of the app
+        self.info_label = Label(text="Select a song", size_hint_y=None, height=50)
+        main_layout.add_widget(self.info_label)
+
+        # Initialize music scrollbox widget
         scroll = ScrollView(size_hint=(1, 0.7))
         song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
         song_layout.bind(minimum_height=song_layout.setter('height'))
 
         found = False
-        #If music is found
-        for file in os.listdir(MUSIC_FOLDER):
-            if file.lower().endswith(('.mp3', '.wav')):
-                found = True
-                btn = Button(text=file, size_hint_y=None, height=40)
-                btn.bind(on_press=self.play_song)
-                song_layout.add_widget(btn)
+
+        if os.path.exists(MUSIC_FOLDER):
+            # Music folder exists, search for music files
+            for file in os.listdir(MUSIC_FOLDER):
+                if file.lower().endswith(('.mp3', '.wav')):
+                    # Music is found, populate button widgets
+                    found = True
+                    btn = Button(text=file, size_hint_y=None, height=40)
+                    btn.bind(on_press=self.play_new_song)
+                    song_layout.add_widget(btn)
 
         if not found:
+            # Music folder exists, but contains no available music files
             placeholder = Button(text="No songs were found", size_hint_y=None, height=40, disabled=True)
             song_layout.add_widget(placeholder)
 
+        # After all the songs are loaded, the scroll
         scroll.add_widget(song_layout)
         main_layout.add_widget(scroll)
 
+        # Initialize stop button
         stop_btn = Button(text="Stop", size_hint_y=None, height=50)
         stop_btn.bind(on_press=self.stop_song)
         main_layout.add_widget(stop_btn)
 
         return main_layout
 
-    def play_song(self, instance):
+    def play_new_song(self, instance):
+        # Finds the file path of the song queued to play
         song_path = os.path.join(MUSIC_FOLDER, instance.text)
 
         #stops any currently playing songs before starting another
         if self.sound:
             self.sound.stop()
 
+        # Loads the song into the sound loader
         self.sound = SoundLoader.load(song_path)
 
         if self.sound:
+            # The file contains audio, play the audio, and update the info label
             self.sound.play()
-            self.label.text = f"Now Playing: {instance.text}"
+            self.info_label.text = f"Now Playing: {instance.text}"
         else:
-            self.label.text = "Error loading songs"
+            # The file ran into an error, print a message to console
+            self.info_label.text = "Error loading songs"
 
     def stop_song(self, instance):
+        # If there is audio loaded in the sound loader, stop it, and update the info label
         if self.sound:
             self.sound.stop()
-            self.label.text = "Stopped"
+            self.info_label.text = "Stopped"
 
 
 if __name__ == '__main__':
