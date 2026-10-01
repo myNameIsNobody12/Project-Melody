@@ -11,7 +11,7 @@ from kivy.uix.textinput import TextInput
 
 # Change the folder path accordingly
 # TO-DO add a way for the user to change the path in-app
-MUSIC_FOLDER = os.path.expanduser("~/Music/")
+MUSIC_FOLDER = os.path.expanduser("~/Music/Songs")
 
 class FilePathInputApp(App):
     def build(self):
