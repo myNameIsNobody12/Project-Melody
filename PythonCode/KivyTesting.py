@@ -1,43 +1,81 @@
 from kivy.app import App
-from kivy.uix.widget import Widget
-from kivy.graphics import Rectangle
-from kivy.core.window import Window
+from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.lang import Builder
 
-class GameWidget(Widget):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self._keyboard = Window.request_keyboard(self._on_keyboard_closed, self)
-        self._keyboard.bind(on_key_down=self._on_key_down)
+# Define the presentation and layouts in KV Lang
+Builder.load_string("""
+<WindowManager>:
+    FirstScreen:
+    SecondScreen:
 
-        with self.canvas.before:
-            Rectangle(source=("smiley.png"), pos=(0,0), size=(100,100))
+<FirstScreen>:
+    name: "first"
+    BoxLayout:
+        orientation: "vertical"
+        Label:
+            text: "This is the First Screen"
+        Button:
+            text: "Go to Next Screen"
+            on_release: 
+                root.manager.current = "second"
+                root.manager.transition.direction = "left"
 
-    def _on_keyboard_closed(self):
-        self._keyboard.unbind(on_key_down=self._on_key_down)
-        self._keyboard = None
+<SecondScreen>:
+    name: "second"
+    BoxLayout:
+        orientation: "vertical"
+        Label:
+            text: "Welcome to the Second Screen!"
+        Button:
+            text: "Go Back"
+            on_release: 
+                root.manager.current = "first"
+                root.manager.transition.direction = "right"
+""")
 
-    def _on_key_down(self, keyboard, keycode, text, modifiers):
-        currentX = self.player.pos[0]
-        currentY = self.player.pos[1]
-        newX = currentX
-        currentY = currentY
+# Define Screen classes
+class FirstScreen(Screen):
+    pass
 
-        if text = "w":
-            currentY += 1
-        if text = "s":
-            currentY -= 1
-        if text = "a":
-            currentX -= 1
-        if text = "d":
-            currentX += 1
+class SecondScreen(Screen):
+    pass
 
-        self.player.pos = (newX, newY)
-
+class WindowManager(ScreenManager):
+    pass
 
 class MyApp(App):
     def build(self):
-        return GameWidget()
+        return WindowManager()
 
-if __name__ == '__main__':
-    app = MyApp()
-    app.run()
+if __name__ == "__main__":
+    MyApp().run()
+
+
+
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        MUSIC_FOLDER = os.path.expanduser("~/Downloads")
+
+        main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+
+        self.label = Label(text="Input folder path (Default: \"~/Music/\")", size_hint_y=None, height=50)
+        main_layout.add_widget(self.label)
+
+        self.text_input = TextInput(hint_text="~/Music/", size_hint_y=None, height=50, multiline=False)
+        main_layout.add_widget(self.text_input)
+
+        submit_btn = Button(text="Submit", size_hint_y=None, height=50)
+        submit_btn.bind(on_release=self.save_file_path_input(MUSIC_FOLDER))
+        main_layout.add_widget(submit_btn)
+
+        self.add_widget(main_layout)
+
+
+
+    def save_file_path_input(self, instance):
+        new_file_path = self.text_input.text
+        self.MUSIC_FOLDER = os.path.expanduser(new_file_path)
+
+        self.manager.transition.direction = "up"
+        self.manager.current = "second"
