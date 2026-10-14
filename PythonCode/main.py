@@ -10,6 +10,7 @@ from kivy.core.audio import SoundLoader
 from kivy.clock import Clock
 from kivy.uix.textinput import TextInput
 from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.core.window import Window
 
 
 
@@ -17,15 +18,16 @@ class FilePathInputApp(Screen):
     def on_pre_enter(self, *largs):
         main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
-        self.label = Label(text="Input folder path (Default: \"~/Music/\")", size_hint_y=None, height=50)
+        self.label = Label(text="Input folder path", size_hint_y=None, height=50)
         main_layout.add_widget(self.label)
 
         self.text_input = TextInput(hint_text="~/Music/", size_hint_y=None, height=50, multiline=False)
         main_layout.add_widget(self.text_input)
 
-        submit_btn = Button(text="Submit", size_hint_y=None, height=50)
-        submit_btn.bind(on_release=self.update_folder_path)
-        main_layout.add_widget(submit_btn)
+        self.submit_btn = Button(text="Submit", size_hint_y=None, height=50)
+        self.submit_btn.bind(on_release=self.update_folder_path)
+        Window.bind(on_key_down=self.on_key_down)
+        main_layout.add_widget(self.submit_btn)
 
         self.add_widget(main_layout)
 
@@ -34,8 +36,14 @@ class FilePathInputApp(Screen):
             App.get_running_app().folder = "~/Music/"
         else:
             App.get_running_app().folder = self.text_input.text
-
         self.next_screen()
+
+    def on_key_down(self, window, key, scancode, codepoint, modifiers):
+        if key == 13:
+            self.submit_btn.trigger_action()
+            return True
+        return False
+
 
     def next_screen(self):
         self.manager.transition.direction = "up"
@@ -54,7 +62,7 @@ class MusicPlayerApp(Screen):
         # Parent layout of app
         main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
-        # Label at the top of the app
+        # Initialize info label
         self.info_label = Label(text="Select a Song", size_hint_y=None, height=50)
         main_layout.add_widget(self.info_label)
 
@@ -80,7 +88,7 @@ class MusicPlayerApp(Screen):
             placeholder = Button(text="No songs were found", size_hint_y=None, height=40, disabled=True)
             song_layout.add_widget(placeholder)
 
-        # After all the songs are loaded, the scroll widget is added to the main layout
+        # After all the songs are loaded, the scroll widget is added to the parent layout
         scroll.add_widget(song_layout)
         main_layout.add_widget(scroll)
 
@@ -89,14 +97,14 @@ class MusicPlayerApp(Screen):
         stop_btn.bind(on_press=self.stop_song)
         main_layout.add_widget(stop_btn)
 
-        # Adds the main layout to the screen
+        # Adds the parent layout to the screen
         self.add_widget(main_layout)
 
     def play_new_song(self, instance):
         # Finds the file path of the song queued to play
         song_path = os.path.join(self.MUSIC_FOLDER, instance.text)
 
-        #stops any currently playing songs before starting another
+        # Stops any currently playing songs before starting another
         if self.sound:
             self.sound.stop()
 
@@ -141,6 +149,3 @@ class MainApp(App):
 
 if __name__ == '__main__':
     MainApp().run()
-
-    #app = MusicPlayerApp()
-    #app.run()
