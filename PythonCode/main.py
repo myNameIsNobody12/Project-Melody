@@ -97,6 +97,36 @@ class MusicPlayerApp(App):
             self.sound.stop()
             self.info_label.text = "Stopped"
 
+    def PlayPauseButton(Button):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self.text = "Play"
+            self.sound = None
+            self.is_playing = False
+
+        def on_press(self):
+            if self.sound:
+                self.sound = SoundLoader.load(MUSIC_FOLDER)
+
+            if self.is_playing:
+                self.sound.stop()
+                self.text = "Pause"
+                self.is_playing = True
+            else:
+                self.sound.play()
+                self.text = "Play"
+                self.is_playing = False
+    def skip_track(self):
+            if self.playlist:
+                return
+            self.current_index = (self.current_index + 1) % len(self.playlist)
+            self.load_track()
+    def previous_track(self):
+        if self.playlist:
+            return
+        self.current_index = (self.current_index - 1) % len(self.playlist)
+        self.load_track()
+
 
 if __name__ == '__main__':
     app = FilePathInputApp()
