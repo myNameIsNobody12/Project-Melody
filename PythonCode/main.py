@@ -11,65 +11,108 @@ from kivy.clock import Clock
 from kivy.uix.textinput import TextInput
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.core.window import Window
+from plyer import filechooser
 
 
 
-class FilePathInputApp(Screen):
+# App screen that handles getting the file path from the user
+class SettingsApp(Screen):
+    # def on_pre_enter(self, *largs):
+    # is a kivy method similar to
+    # def __init__(self, **kwargs):
+    # but runs right before a screen is transitioned into view
     def on_pre_enter(self, *largs):
-        main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+        # Parent layout of screen
+        self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
-        self.label = Label(text="Input folder path", size_hint_y=None, height=50)
-        main_layout.add_widget(self.label)
-
+        # Initialize
+        '''
         self.text_input = TextInput(hint_text="~/Music/", size_hint_y=None, height=50, multiline=False)
-        main_layout.add_widget(self.text_input)
+        self.main_layout.add_widget(self.text_input)
+        '''
+        self.settings_scroll = ScrollView(size_hint=(1, 0.7))
+        self.settings_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
+        self.settings_layout.bind(minimum_height=self.settings_layout.setter('height'))
 
-        self.submit_btn = Button(text="Submit", size_hint_y=None, height=50)
-        self.submit_btn.bind(on_release=self.update_folder_path)
+        self.label = Label(text=f"Current Music Folder: \n{App.get_running_app().folder}", size_hint_y=None, height=50)
+        self.settings_layout.add_widget(self.label)
+
+        self.change_music_folder_btn = Button(text="Change Music Folder", size_hint_y=None, height=50)
+        self.change_music_folder_btn.bind(on_release=self.system_native_file_selector)
         Window.bind(on_key_down=self.on_key_down)
-        main_layout.add_widget(self.submit_btn)
+        self.settings_layout.add_widget(self.change_music_folder_btn)
 
-        self.add_widget(main_layout)
+        self.settings_scroll.add_widget(self.settings_layout)
+        self.main_layout.add_widget(self.settings_scroll)
+
+        self.close_settings_btn = Button(text="Close", size_hint_y=None, height=50)
+        self.close_settings_btn.bind(on_release=self.go_to_main_screen)
+        self.main_layout.add_widget(self.close_settings_btn)
+
+        self.add_widget(self.main_layout)
+
+    def system_native_file_selector(self, instance):
+        self.native_file_system_selector_path = filechooser.choose_dir()
+        if self.native_file_system_selector_path:
+            App.get_running_app().folder = self.native_file_system_selector_path[0]
+        else: pass
 
     def update_folder_path(self, instance):
         if self.text_input.text == "":
             App.get_running_app().folder = "~/Music/"
         else:
             App.get_running_app().folder = self.text_input.text
-        self.next_screen()
+        self.go_to_main_screen()
 
     def on_key_down(self, window, key, scancode, codepoint, modifiers):
         if key == 13:
-            self.submit_btn.trigger_action()
+            self.change_music_folder_btn.trigger_action()
             return True
         return False
 
-
-    def next_screen(self):
+    def go_to_main_screen(self, instance=None):
         self.manager.transition.direction = "up"
-        self.manager.current = "second"
+        self.manager.current = "MusicPlayer"
 
 
 
+# Primary app screen that handles playback and main features
 class MusicPlayerApp(Screen):
     def on_pre_enter(self, *largs):
-
+        # Gets the music folder from the path and makes it local var that can be accessed by python
         self.MUSIC_FOLDER = os.path.expanduser(App.get_running_app().folder)
+
+        try:
+            self.song_layout.clear_widgets()
+        except AttributeError:
+            pass
+
+        self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
         # Initialize sound loader
         self.sound = None
 
-        # Parent layout of app
-        main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+        # Parent layout of screen
+        self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+
+        '''
+        self.back_btn = Button(text="Back", size_hint_y=None, height=50)
+        self.back_btn.bind(on_release=self.go_back)
+        self.main_layout.add_widget(self.back_btn)
+        '''
+
+        self.settings_btn = Button(text="Settings", size_hint_y=None, height=50)
+        self.settings_btn.bind(on_release=self.open_settings_screen)
+        self.main_layout.add_widget(self.settings_btn)
 
         # Initialize info label
         self.info_label = Label(text="Select a Song", size_hint_y=None, height=50)
-        main_layout.add_widget(self.info_label)
+        self.main_layout.add_widget(self.info_label)
 
         # Initialize music scrollbox widget
-        scroll = ScrollView(size_hint=(1, 0.7))
-        song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
-        song_layout.bind(minimum_height=song_layout.setter('height'))
+        self.songs_scroll = ScrollView(size_hint=(1, 0.7))
+        self.song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
+        self.song_layout.bind(minimum_height=self.song_layout.setter('height'))
 
         found = False
 
@@ -81,24 +124,28 @@ class MusicPlayerApp(Screen):
                     found = True
                     btn = Button(text=file, size_hint_y=None, height=40)
                     btn.bind(on_press=self.play_new_song)
-                    song_layout.add_widget(btn)
+                    self.song_layout.add_widget(btn)
 
         if not found:
             # Music folder exists, but contains no available music files
             placeholder = Button(text="No songs were found", size_hint_y=None, height=40, disabled=True)
-            song_layout.add_widget(placeholder)
+            self.song_layout.add_widget(placeholder)
 
         # After all the songs are loaded, the scroll widget is added to the parent layout
-        scroll.add_widget(song_layout)
-        main_layout.add_widget(scroll)
+        self.songs_scroll.add_widget(self.song_layout)
+        self.main_layout.add_widget(self.songs_scroll)
 
         # Initialize stop button
         stop_btn = Button(text="Stop", size_hint_y=None, height=50)
         stop_btn.bind(on_press=self.stop_song)
-        main_layout.add_widget(stop_btn)
+        self.main_layout.add_widget(stop_btn)
 
         # Adds the parent layout to the screen
-        self.add_widget(main_layout)
+        self.add_widget(self.main_layout)
+
+    def open_settings_screen(self, instance):
+        self.manager.transition.direction = "down"
+        self.manager.current = "Settings"
 
     def play_new_song(self, instance):
         # Finds the file path of the song queued to play
@@ -143,7 +190,7 @@ class MusicPlayerApp(Screen):
 
         def on_press(self):
             if self.sound:
-                self.sound = SoundLoader.load(MUSIC_FOLDER)
+                self.sound = SoundLoader.load(self.MUSIC_FOLDER)
 
             if self.is_playing:
                 self.sound.stop()
@@ -171,8 +218,10 @@ class MainApp(App):
 
     def build(self):
         sm = ScreenManager()
-        sm.add_widget(FilePathInputApp(name='first'))
-        sm.add_widget(MusicPlayerApp(name='second'))
+        sm.add_widget(MusicPlayerApp(name='MusicPlayer'))
+        sm.add_widget(SettingsApp(name='Settings'))
+
+
         return sm
 
 
