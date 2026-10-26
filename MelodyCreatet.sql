@@ -59,3 +59,46 @@ INSERT INTO Playlist(PlaylistName, SongID, OwnID) VALUES ('Classic Rocks, Like C
 INSERT INTO Playlist(PlaylistName, SongID, OwnID) VALUES ('Classic Rocks, Like Coal', 8, 1)
 INSERT INTO Playlist(PlaylistName, SongID, OwnID) VALUES ('Classic Rocks, Like Coal', 9, 1)
 INSERT INTO Playlist(PlaylistName, SongID, OwnID) VALUES ('Classic Rocks, Like Coal', 10, 1)
+--should keep going but I want to make the outline
+DROP VIEW IF EXISTS Playlists_View
+CREATE VIEW Playlists_View AS
+SELECT
+	PlaylistName,
+	SongID 
+FROM
+	Playlist
+--
+DROP VIEW IF EXISTS SongList
+CREATE VIEW SongList AS
+SELECT 
+	SongID,
+	SongName,
+	Artist,
+	Audio,
+	Genre,
+	SubGenre,
+	Cover,
+	Album
+FROM
+	Song
+--
+DROP VIEW IF EXISTS SongPlay
+CREATE VIEW SongPlay AS 
+SELECT
+	p.PlaylistName,
+	p.SongID,
+	S.SongName
+FROM 
+	Playlist p
+LEFT JOIN 
+	Song s
+ON
+	p.SongID = s.SongID
+GROUP BY 
+	p.PlaylistName,
+	p.SongID
+--
+SELECT 
+	* 
+FROM
+	SongPlay
