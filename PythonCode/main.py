@@ -16,7 +16,7 @@ from plyer import filechooser
 
 
 # App screen that handles getting the file path from the user
-class SettingsApp(Screen):
+class SettingsScreen(Screen):
     # def on_pre_enter(self, *largs):
     # is a kivy method similar to
     # def __init__(self, **kwargs):
@@ -24,6 +24,11 @@ class SettingsApp(Screen):
     def on_pre_enter(self, *largs):
         # Parent layout of screen
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+
+        try:
+            self.settings_layout.clear_widgets()
+        except AttributeError:
+            pass
 
         # Initialize
         '''
@@ -34,8 +39,8 @@ class SettingsApp(Screen):
         self.settings_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
         self.settings_layout.bind(minimum_height=self.settings_layout.setter('height'))
 
-        self.label = Label(text=f"Current Music Folder: \n{App.get_running_app().folder}", size_hint_y=None, height=50)
-        self.settings_layout.add_widget(self.label)
+        self.music_folder_label = Label(text=f"Current Music Folder: \n{App.get_running_app().folder}", size_hint_y=None, height=50)
+        self.settings_layout.add_widget(self.music_folder_label)
 
         self.change_music_folder_btn = Button(text="Change Music Folder", size_hint_y=None, height=50)
         self.change_music_folder_btn.bind(on_release=self.system_native_file_selector)
@@ -55,7 +60,9 @@ class SettingsApp(Screen):
         self.native_file_system_selector_path = filechooser.choose_dir()
         if self.native_file_system_selector_path:
             App.get_running_app().folder = self.native_file_system_selector_path[0]
+            self.music_folder_label.text = f"Current Music Folder: \n{App.get_running_app().folder}"
         else: pass
+
 
     def update_folder_path(self, instance):
         if self.text_input.text == "":
@@ -77,9 +84,10 @@ class SettingsApp(Screen):
 
 
 # Primary app screen that handles playback and main features
-class MusicPlayerApp(Screen):
+class MusicPlayerScreen(Screen):
     def on_pre_enter(self, *largs):
         # Gets the music folder from the path and makes it local var that can be accessed by python
+        #App.get_running_app().folder = "~/Music/"
         self.MUSIC_FOLDER = os.path.expanduser(App.get_running_app().folder)
 
         try:
@@ -144,6 +152,7 @@ class MusicPlayerApp(Screen):
         self.add_widget(self.main_layout)
 
     def open_settings_screen(self, instance):
+        self.stop_song(self.sound)
         self.manager.transition.direction = "down"
         self.manager.current = "Settings"
 
@@ -171,15 +180,18 @@ class MusicPlayerApp(Screen):
 
     # Update info label when audio finishes naturally
     def check_playback(self, dt):
-        if self.sound.state == 'stop':
-            self.info_label.text = "Stopped"
-            return False
+        try:
+            if self.sound.state == 'stop':
+                self.info_label.text = "Select a Song"
+                return False
+        except :
+            pass
 
     def stop_song(self, instance):
         # If there is audio loaded in the sound loader, stop it, and update the info label
         if self.sound:
             self.sound.stop()
-            self.info_label.text = "Stopped"
+            #self.info_label.text = "Stopped"
 
     def PlayPauseButton(Button):
         def __init__(self, **kwargs):
@@ -215,11 +227,12 @@ class MusicPlayerApp(Screen):
 
 class MainApp(App):
     folder = StringProperty("")
+    folder = "~/Music/"
 
     def build(self):
         sm = ScreenManager()
-        sm.add_widget(MusicPlayerApp(name='MusicPlayer'))
-        sm.add_widget(SettingsApp(name='Settings'))
+        sm.add_widget(MusicPlayerScreen(name='MusicPlayer'))
+        sm.add_widget(SettingsScreen(name='Settings'))
 
 
         return sm
