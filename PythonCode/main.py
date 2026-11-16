@@ -99,6 +99,8 @@ class MusicPlayerScreen(Screen):
 
         # Initialize sound loader
         self.sound = None
+        self.pause_pos = 0
+        self.is_playing = False
 
         # Parent layout of screen
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
@@ -144,9 +146,17 @@ class MusicPlayerScreen(Screen):
         self.main_layout.add_widget(self.songs_scroll)
 
         # Initialize stop button
-        stop_btn = Button(text="Stop", size_hint_y=None, height=50)
-        stop_btn.bind(on_press=self.stop_song)
-        self.main_layout.add_widget(stop_btn)
+        play_pause_btn = Button(text = "Play/Pause", size_hint_y=None, height=50)
+        play_pause_btn.bind(on_press=self.play_pause)
+        self.main_layout.add_widget(play_pause_btn)
+
+        skip_btn = Button(text="Skip", size_hint_y=None, height=50)
+        skip_btn.bind(on_press=self.skip_track)
+        self.main_layout.add_widget(skip_btn)
+        
+        previous_btn = Button(text="Previous", size_hint_y=None, height=50)
+        previous_btn.bind(on_press=self.previous_track)
+        self.main_layout.add_widget(previous_btn)
 
         # Adds the parent layout to the screen
         self.add_widget(self.main_layout)
@@ -193,25 +203,32 @@ class MusicPlayerScreen(Screen):
             self.sound.stop()
             #self.info_label.text = "Stopped"
 
-    def PlayPauseButton(Button):
-        def __init__(self, **kwargs):
-            super().__init__(**kwargs)
-            self.text = "Play"
-            self.sound = None
-            self.is_playing = False
-
-        def on_press(self):
+    def play_pause(self, instance):
+        #Initial play: No sound is loaded.
+        if not self.sound:
+            self.sound = SoundLoader.load(os.path.join(self.MUSIC_FOLDER, "song.mp3"))  
             if self.sound:
-                self.sound = SoundLoader.load(self.MUSIC_FOLDER)
-
-            if self.is_playing:
-                self.sound.stop()
-                self.text = "Pause"
-                self.is_playing = True
-            else:
                 self.sound.play()
-                self.text = "Play"
-                self.is_playing = False
+                self.is_playing = True
+                self.play_pause_btn.text = "Pause"
+            return
+        # Pause sound is currently playing
+        if self.is_playing:
+            self.pause_pos = self.sound.get_pos()
+            self.sound.stop()
+            self.is_playing = False
+            self.play_pause_btn.text = "Play"
+        # Resumes sound that was paused and continues playing where left off.
+        else:
+            self.sound.play()
+            Clock.schedule_once(self.do_seek, 0.1)
+            self.is_playing = True
+            self.play_pause.text = "Pause"
+
+    def do_seek(self,dt):
+        if self.sound:
+            self.sound.seek(self.pause_pos)
+
     def skip_track(self):
             if self.playlist:
                 return
