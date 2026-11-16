@@ -25,57 +25,48 @@ class SettingsScreen(Screen):
         # Parent layout of screen
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
+        # Clears the layout to refresh text values and placements of widgets
+        # Try/Except because on the first execution on run, these widgets will not exist yet
         try:
             self.settings_layout.clear_widgets()
         except AttributeError:
             pass
 
-        # Initialize
-        '''
-        self.text_input = TextInput(hint_text="~/Music/", size_hint_y=None, height=50, multiline=False)
-        self.main_layout.add_widget(self.text_input)
-        '''
+        # Initialize scroll box for settings options
         self.settings_scroll = ScrollView(size_hint=(1, 0.7))
         self.settings_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
         self.settings_layout.bind(minimum_height=self.settings_layout.setter('height'))
 
+        # Initialize music folder label
         self.music_folder_label = Label(text=f"Current Music Folder: \n{App.get_running_app().folder}", size_hint_y=None, height=50)
         self.settings_layout.add_widget(self.music_folder_label)
 
+        # Initialize music folder button
         self.change_music_folder_btn = Button(text="Change Music Folder", size_hint_y=None, height=50)
         self.change_music_folder_btn.bind(on_release=self.system_native_file_selector)
-        Window.bind(on_key_down=self.on_key_down)
         self.settings_layout.add_widget(self.change_music_folder_btn)
 
+        # Add new settings options before adding scroll box to main layout
+
+        # Add scroll box to main screen layout
         self.settings_scroll.add_widget(self.settings_layout)
         self.main_layout.add_widget(self.settings_scroll)
 
+        # Initialize close settings button and place it after scroll box
         self.close_settings_btn = Button(text="Close", size_hint_y=None, height=50)
         self.close_settings_btn.bind(on_release=self.go_to_main_screen)
         self.main_layout.add_widget(self.close_settings_btn)
 
+        # Add main layout to screen
         self.add_widget(self.main_layout)
 
+    # Plyer gets native file selector from os and lets user change the folder path
     def system_native_file_selector(self, instance):
         self.native_file_system_selector_path = filechooser.choose_dir()
         if self.native_file_system_selector_path:
             App.get_running_app().folder = self.native_file_system_selector_path[0]
             self.music_folder_label.text = f"Current Music Folder: \n{App.get_running_app().folder}"
         else: pass
-
-
-    def update_folder_path(self, instance):
-        if self.text_input.text == "":
-            App.get_running_app().folder = "~/Music/"
-        else:
-            App.get_running_app().folder = self.text_input.text
-        self.go_to_main_screen()
-
-    def on_key_down(self, window, key, scancode, codepoint, modifiers):
-        if key == 13:
-            self.change_music_folder_btn.trigger_action()
-            return True
-        return False
 
     def go_to_main_screen(self, instance=None):
         self.manager.transition.direction = "up"
@@ -90,11 +81,14 @@ class MusicPlayerScreen(Screen):
         #App.get_running_app().folder = "~/Music/"
         self.MUSIC_FOLDER = os.path.expanduser(App.get_running_app().folder)
 
+        # Clears the layout to refresh text values and placements of widgets
+        # Try/Except because on the first execution on run, these widgets will not exist yet
         try:
             self.song_layout.clear_widgets()
         except AttributeError:
             pass
 
+        # Initialize layout of screen as a whole
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
         # Initialize sound loader
@@ -105,12 +99,7 @@ class MusicPlayerScreen(Screen):
         # Parent layout of screen
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
-        '''
-        self.back_btn = Button(text="Back", size_hint_y=None, height=50)
-        self.back_btn.bind(on_release=self.go_back)
-        self.main_layout.add_widget(self.back_btn)
-        '''
-
+        # Initialize settings button
         self.settings_btn = Button(text="Settings", size_hint_y=None, height=50)
         self.settings_btn.bind(on_release=self.open_settings_screen)
         self.main_layout.add_widget(self.settings_btn)
@@ -124,20 +113,21 @@ class MusicPlayerScreen(Screen):
         self.song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
         self.song_layout.bind(minimum_height=self.song_layout.setter('height'))
 
+        # Verify that the file path exists and contains audio files, then make a button for each song
         found = False
-
         if os.path.exists(self.MUSIC_FOLDER):
             # Music folder exists, search for music files
             for file in os.listdir(self.MUSIC_FOLDER):
                 if file.lower().endswith(('.mp3', '.wav')):
-                    # Music is found, populate button widgets
+                    # Music is found, populate scroll box with buttons
                     found = True
                     btn = Button(text=file, size_hint_y=None, height=40)
                     btn.bind(on_press=self.play_new_song)
                     self.song_layout.add_widget(btn)
 
+
         if not found:
-            # Music folder exists, but contains no available music files
+            # Folder exists, but contains no available audio files
             placeholder = Button(text="No songs were found", size_hint_y=None, height=40, disabled=True)
             self.song_layout.add_widget(placeholder)
 
@@ -162,6 +152,7 @@ class MusicPlayerScreen(Screen):
         self.add_widget(self.main_layout)
 
     def open_settings_screen(self, instance):
+        # Stop the audio that is currently playing and transition to settings screen
         self.stop_song(self.sound)
         self.manager.transition.direction = "down"
         self.manager.current = "Settings"
@@ -186,7 +177,7 @@ class MusicPlayerScreen(Screen):
             self.check_event = Clock.schedule_interval(self.check_playback, 0.01)
         else:
             # The file ran into an error, print a message to console
-            self.info_label.text = "Error loading songs"
+            self.info_label.text = "Error loading song"
 
     # Update info label when audio finishes naturally
     def check_playback(self, dt):
