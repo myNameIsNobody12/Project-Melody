@@ -12,6 +12,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.core.window import Window
 from plyer import filechooser
+from collections import deque
 
 
 
@@ -92,12 +93,9 @@ class MusicPlayerScreen(Screen):
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
         # Initialize sound loader
-        self.sound = None
-        self.pause_pos = 0
-        self.is_playing = False
-
-        # Parent layout of screen
-        self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+        self.queue = deque()
+        self.current_sound = None
+        self.is_manually_stopped = False
 
         # Initialize settings button
         self.settings_btn = Button(text="Settings", size_hint_y=None, height=50)
@@ -135,25 +133,110 @@ class MusicPlayerScreen(Screen):
         self.songs_scroll.add_widget(self.song_layout)
         self.main_layout.add_widget(self.songs_scroll)
 
+        '''
         # Initialize stop button
-        play_pause_btn = Button(text = "Play/Pause", size_hint_y=None, height=50)
-        play_pause_btn.bind(on_press=self.play_pause)
-        self.main_layout.add_widget(play_pause_btn)
+        stop_btn = Button(text="Stop", size_hint_y=None, height=50)
+        stop_btn.bind(on_press=self.stop_song)
+        self.main_layout.add_widget(stop_btn)
+        '''
 
-        skip_btn = Button(text="Skip", size_hint_y=None, height=50)
+        # Initialize playback buttons
+        self.playback_buttons_layout = GridLayout(cols=3, spacing=5, size_hint_y=None)
+
+        play_btn = Button(text="Play", size_hint_y=None, height=50)
+        play_btn.bind(on_press=self.start_demo_queue)
+        self.playback_buttons_layout.add_widget(play_btn)
+
+        skip_btn = Button(text="Skip Track", size_hint_y=None, height=50)
         skip_btn.bind(on_press=self.skip_track)
-        self.main_layout.add_widget(skip_btn)
-        
-        previous_btn = Button(text="Previous", size_hint_y=None, height=50)
-        previous_btn.bind(on_press=self.previous_track)
-        self.main_layout.add_widget(previous_btn)
+        self.playback_buttons_layout.add_widget(skip_btn)
+
+        stop_btn = Button(text="Stop & Clear", size_hint_y=None, height=50)
+        stop_btn.bind(on_press=self.stop_all)
+        self.playback_buttons_layout.add_widget(stop_btn)
 
         # Adds the parent layout to the screen
+        self.main_layout.add_widget(self.playback_buttons_layout)
         self.add_widget(self.main_layout)
+
+
+
+
+
+
+
+    def add_to_queue(self, file_paths):
+        # Add one or more audio file paths to the queue.
+        self.queue.extend(file_paths)
+        # Start playing immediately if nothing is currently active
+        if not self.current_sound or self.current_sound.state == "stop":
+            self.play_next()
+
+    def play_next(self, *args):
+        # Pop the next track from the queue and play it.
+        # Ignore the on_stop trigger if the user manually cleared the queue
+        if self.is_manually_stopped:
+            self.is_manually_stopped = False
+            return
+
+        # Clean up the previous sound to free memory
+        if self.current_sound:
+            self.current_sound.unbind(on_stop=self.play_next)
+            self.current_sound.unload()
+            self.current_sound = None
+
+        if not self.queue:
+            print("Queue finished.")
+            return
+
+        next_file = self.queue.popleft()
+        self.current_sound = SoundLoader.load(next_file)
+
+        if self.current_sound:
+            # Trigger play_next automatically when this track finishes
+            self.current_sound.bind(on_stop=self.play_next)
+            self.current_sound.play()
+        else:
+            print(f"Failed to load: {next_file}")
+            self.play_next()
+
+    def skip_track(self, *args):
+        # Calling stop() ends the current_sound, which advances to the next track
+        if self.current_sound and self.current_sound.state == "play":
+            self.current_sound.stop()
+
+    def stop_all(self, *args):
+        # Clear the queue and stop playback without advancing.
+        self.queue.clear()
+        if self.current_sound and self.current_sound.state == "play":
+            self.is_manually_stopped = True
+            self.current_sound.stop()
+            self.current_sound.unload()
+            self.current_sound = None
+
+    def start_demo_queue(self, *args):
+        #self.add_to_queue(["track1.mp3", "track2.wav", "track3.ogg"])
+        for song_file in os.listdir(self.MUSIC_FOLDER):
+            if song_file.lower().endswith(('.mp3', '.wav')):
+                print(self.MUSIC_FOLDER)
+                print(song_file)
+                print(os.path.join(self.MUSIC_FOLDER, song_file))
+                self.add_to_queue([os.path.join(self.MUSIC_FOLDER, song_file)])
+
+
+
+
+
+
+
+
+
+
+
 
     def open_settings_screen(self, instance):
         # Stop the audio that is currently playing and transition to settings screen
-        self.stop_song(self.sound)
+        self.stop_song(self.current_sound)
         self.manager.transition.direction = "down"
         self.manager.current = "Settings"
 
@@ -162,16 +245,16 @@ class MusicPlayerScreen(Screen):
         song_path = os.path.join(self.MUSIC_FOLDER, instance.text)
 
         # Stops any currently playing songs before starting another
-        if self.sound:
-            self.sound.stop()
+        if self.current_sound:
+            self.current_sound.stop()
 
         # Loads the song into the sound loader
-        self.sound = SoundLoader.load(song_path)
+        self.current_sound = SoundLoader.load(song_path)
         self.check_event = None
 
-        if self.sound:
+        if self.current_sound:
             # The file contains audio, play the audio, and update the info label
-            self.sound.play()
+            self.current_sound.play()
             self.info_label.text = f"Now Playing: {instance.text}"
             # Check for when audio finishes naturally rather than manual stopping
             self.check_event = Clock.schedule_interval(self.check_playback, 0.01)
@@ -182,7 +265,7 @@ class MusicPlayerScreen(Screen):
     # Update info label when audio finishes naturally
     def check_playback(self, dt):
         try:
-            if self.sound.state == 'stop':
+            if self.current_sound.state == 'stop':
                 self.info_label.text = "Select a Song"
                 return False
         except :
@@ -190,41 +273,36 @@ class MusicPlayerScreen(Screen):
 
     def stop_song(self, instance):
         # If there is audio loaded in the sound loader, stop it, and update the info label
-        if self.sound:
-            self.sound.stop()
+        if self.current_sound:
+            self.current_sound.stop()
             #self.info_label.text = "Stopped"
 
-    def play_pause(self, instance):
-        #Initial play: No sound is loaded.
-        if not self.sound:
-            self.sound = SoundLoader.load(os.path.join(self.MUSIC_FOLDER, "song.mp3"))  
-            if self.sound:
-                self.sound.play()
-                self.is_playing = True
-                self.play_pause_btn.text = "Pause"
-            return
-        # Pause sound is currently playing
-        if self.is_playing:
-            self.pause_pos = self.sound.get_pos()
-            self.sound.stop()
+    def PlayPauseButton(Button):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self.text = "Play"
+            self.current_sound = None
             self.is_playing = False
-            self.play_pause_btn.text = "Play"
-        # Resumes sound that was paused and continues playing where left off.
-        else:
-            self.sound.play()
-            Clock.schedule_once(self.do_seek, 0.1)
-            self.is_playing = True
-            self.play_pause.text = "Pause"
 
-    def do_seek(self,dt):
-        if self.sound:
-            self.sound.seek(self.pause_pos)
+        def on_press(self):
+            if self.current_sound:
+                self.current_sound = SoundLoader.load(self.MUSIC_FOLDER)
 
+            if self.is_playing:
+                self.current_sound.stop()
+                self.text = "Pause"
+                self.is_playing = True
+            else:
+                self.current_sound.play()
+                self.text = "Play"
+                self.is_playing = False
+    '''
     def skip_track(self):
             if self.playlist:
                 return
             self.current_index = (self.current_index + 1) % len(self.playlist)
             self.load_track()
+    '''
     def previous_track(self):
         if self.playlist:
             return
