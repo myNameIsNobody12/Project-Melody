@@ -103,7 +103,7 @@ class MusicPlayerScreen(Screen):
         self.main_layout.add_widget(self.settings_btn)
 
         # Initialize info label
-        self.info_label = Label(text="Select a Song", size_hint_y=None, height=50)
+        self.info_label = Label(text="", size_hint_y=None, height=50)
         self.main_layout.add_widget(self.info_label)
 
         # Initialize music scrollbox widget
@@ -133,12 +133,6 @@ class MusicPlayerScreen(Screen):
         self.songs_scroll.add_widget(self.song_layout)
         self.main_layout.add_widget(self.songs_scroll)
 
-        '''
-        # Initialize stop button
-        stop_btn = Button(text="Stop", size_hint_y=None, height=50)
-        stop_btn.bind(on_press=self.stop_song)
-        self.main_layout.add_widget(stop_btn)
-        '''
 
         # Initialize playback buttons
         self.playback_buttons_layout = GridLayout(cols=3, spacing=5, size_hint_y=None)
@@ -155,15 +149,12 @@ class MusicPlayerScreen(Screen):
         stop_btn.bind(on_press=self.stop_all)
         self.playback_buttons_layout.add_widget(stop_btn)
 
+
         # Adds the parent layout to the screen
         self.main_layout.add_widget(self.playback_buttons_layout)
         self.add_widget(self.main_layout)
 
-
-
-
-
-
+        self.info_label.text = f"Select a Song"
 
     def add_to_queue(self, file_paths):
         # Add one or more audio file paths to the queue.
@@ -191,6 +182,7 @@ class MusicPlayerScreen(Screen):
 
         next_file = self.queue.popleft()
         self.current_sound = SoundLoader.load(next_file)
+        self.info_label.text = f"Now Playing: {next_file}"
 
         if self.current_sound:
             # Trigger play_next automatically when this track finishes
@@ -207,6 +199,7 @@ class MusicPlayerScreen(Screen):
 
     def stop_all(self, *args):
         # Clear the queue and stop playback without advancing.
+        self.info_label.text = f"Select a Song"
         self.queue.clear()
         if self.current_sound and self.current_sound.state == "play":
             self.is_manually_stopped = True
@@ -218,9 +211,9 @@ class MusicPlayerScreen(Screen):
         #self.add_to_queue(["track1.mp3", "track2.wav", "track3.ogg"])
         for song_file in os.listdir(self.MUSIC_FOLDER):
             if song_file.lower().endswith(('.mp3', '.wav')):
-                print(self.MUSIC_FOLDER)
-                print(song_file)
-                print(os.path.join(self.MUSIC_FOLDER, song_file))
+                #print(self.MUSIC_FOLDER)
+                #print(song_file)
+                #print(os.path.join(self.MUSIC_FOLDER, song_file))
                 self.add_to_queue([os.path.join(self.MUSIC_FOLDER, song_file)])
 
 
@@ -236,7 +229,7 @@ class MusicPlayerScreen(Screen):
 
     def open_settings_screen(self, instance):
         # Stop the audio that is currently playing and transition to settings screen
-        self.stop_song(self.current_sound)
+        self.stop_all()
         self.manager.transition.direction = "down"
         self.manager.current = "Settings"
 
