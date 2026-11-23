@@ -1,10 +1,12 @@
 import os
-from kivy.app import App
+from kivymd.app import MDApp
 from kivy.properties import StringProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.button import Button
+from kivymd.uix.relativelayout import MDRelativeLayout
+from kivymd.uix.button import MDIconButton
 from kivy.uix.label import Label
 from kivy.core.audio import SoundLoader
 from kivy.clock import Clock
@@ -38,7 +40,7 @@ class SettingsScreen(Screen):
         self.settings_layout.bind(minimum_height=self.settings_layout.setter('height'))
 
         # Initialize music folder label
-        self.music_folder_label = Label(text=f"Current Music Folder: \n{App.get_running_app().folder}", size_hint_y=None, height=50)
+        self.music_folder_label = Label(text=f"Current Music Folder: \n{MDApp.get_running_app().folder}", size_hint_y=None, height=50)
         self.settings_layout.add_widget(self.music_folder_label)
 
         # Initialize music folder button
@@ -64,8 +66,8 @@ class SettingsScreen(Screen):
     def system_native_file_selector(self, instance):
         self.native_file_system_selector_path = filechooser.choose_dir()
         if self.native_file_system_selector_path:
-            App.get_running_app().folder = self.native_file_system_selector_path[0]
-            self.music_folder_label.text = f"Current Music Folder: \n{App.get_running_app().folder}"
+            MDApp.get_running_app().folder = self.native_file_system_selector_path[0]
+            self.music_folder_label.text = f"Current Music Folder: \n{MDApp.get_running_app().folder}"
         else: pass
 
     def go_to_main_screen(self, instance=None):
@@ -79,7 +81,7 @@ class MusicPlayerScreen(Screen):
     def on_pre_enter(self, *largs):
         # Gets the music folder from the path and makes it local var that can be accessed by python
         #App.get_running_app().folder = "~/Music/"
-        self.MUSIC_FOLDER = os.path.expanduser(App.get_running_app().folder)
+        self.MUSIC_FOLDER = os.path.expanduser(MDApp.get_running_app().folder)
 
         # Clears the layout to refresh text values and placements of widgets
         # Try/Except because on the first execution on run, these widgets will not exist yet
@@ -90,6 +92,14 @@ class MusicPlayerScreen(Screen):
 
         # Initialize layout of screen as a whole
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+
+        self.controls_layout = BoxLayout(
+            orientation = "horizontal",
+            spacing = 20,
+            size_hint = (1, None),
+            height = 60
+        )
+
 
         # Initialize sound loader
         self.sound = None
@@ -136,17 +146,15 @@ class MusicPlayerScreen(Screen):
         self.main_layout.add_widget(self.songs_scroll)
 
         # Initialize stop button
-        play_pause_btn = Button(text = "Play/Pause", size_hint_y=None, height=50)
-        play_pause_btn.bind(on_press=self.play_pause)
-        self.main_layout.add_widget(play_pause_btn)
+        self.playbutton = MDIconButton(icon="play")
+        self.pausebutton = MDIconButton(icon = "pause")
 
-        skip_btn = Button(text="Skip", size_hint_y=None, height=50)
-        skip_btn.bind(on_press=self.skip_track)
-        self.main_layout.add_widget(skip_btn)
-        
-        previous_btn = Button(text="Previous", size_hint_y=None, height=50)
-        previous_btn.bind(on_press=self.previous_track)
-        self.main_layout.add_widget(previous_btn)
+        self.playbutton.bind(on_release=self.play_pause)
+
+        self.controls_layout.add_widget(self.playbutton)
+        self.controls_layout.add_widget(self.pausebutton)
+
+        self.main_layout.add_widget(self.controls_layout)
 
         # Adds the parent layout to the screen
         self.add_widget(self.main_layout)
@@ -201,39 +209,24 @@ class MusicPlayerScreen(Screen):
             if self.sound:
                 self.sound.play()
                 self.is_playing = True
-                self.play_pause_btn.text = "Pause"
             return
         # Pause sound is currently playing
         if self.is_playing:
             self.pause_pos = self.sound.get_pos()
             self.sound.stop()
             self.is_playing = False
-            self.play_pause_btn.text = "Play"
         # Resumes sound that was paused and continues playing where left off.
         else:
             self.sound.play()
             Clock.schedule_once(self.do_seek, 0.1)
             self.is_playing = True
-            self.play_pause.text = "Pause"
 
     def do_seek(self,dt):
         if self.sound:
             self.sound.seek(self.pause_pos)
 
-    def skip_track(self):
-            if self.playlist:
-                return
-            self.current_index = (self.current_index + 1) % len(self.playlist)
-            self.load_track()
-    def previous_track(self):
-        if self.playlist:
-            return
-        self.current_index = (self.current_index - 1) % len(self.playlist)
-        self.load_track()
 
-
-
-class MainApp(App):
+class MainApp(MDApp):
     folder = StringProperty("")
     folder = "~/Music/"
 
@@ -244,7 +237,7 @@ class MainApp(App):
 
 
         return sm
-
+    
 
 
 if __name__ == '__main__':

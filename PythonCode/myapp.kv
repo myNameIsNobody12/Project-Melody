@@ -1,1 +1,17 @@
+MusicPlayerScreen:
 
+<MusicPlayerScreen>:
+    orientation: 'vertical'
+    padding: 20
+    spacing: 10
+
+    Label:
+        text: root.track_title
+        font_size: '30sp'
+        halign:: 'center'
+    Button:
+        text: 'Previous'
+        on_press: root.previous_track()
+    Button:
+        text: 'Next'
+        on_press: root.skip_track()
