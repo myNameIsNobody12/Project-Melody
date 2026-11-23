@@ -356,8 +356,7 @@ class MainApp(App):
     # WE WILL NEED TO FIND A WAY TO HAVE A UNIFORM FILE PATH SO IT WORKS FOR EVERYONE
     # This is a file path directly to my sqlite database, it will not work for anyone else
     # likely we will have it in the folder w/ everything else
-    db_path = StringProperty(r"C:/Users/jorda/AppData/Roaming/DBeaverData/workspace6/MelodySampleIdea/Scripts/Melody")
-
+    db_path = StringProperty(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Melody.db"))
     def build(self):
         sm = ScreenManager()
         sm.add_widget(MusicPlayerScreen(name='MusicPlayer'))
