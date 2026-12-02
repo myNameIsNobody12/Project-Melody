@@ -2,12 +2,15 @@ import os
 from kivymd.app import MDApp
 from kivy.properties import StringProperty
 from kivy.uix.boxlayout import BoxLayout
+from kivymd.uix.boxlayout import MDBoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.button import Button
 from kivymd.uix.relativelayout import MDRelativeLayout
 from kivymd.uix.button import MDIconButton
 from kivy.uix.label import Label
+from kivymd.uix.label import MDLabel
+from kivy.uix.slider import Slider
 from kivy.core.audio import SoundLoader
 from kivy.clock import Clock
 from kivy.uix.textinput import TextInput
@@ -91,6 +94,8 @@ class MusicPlayerScreen(Screen):
         except AttributeError:
             pass
 
+        self.clear_widgets()
+
         # Initialize layout of screen as a whole
         self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
 
@@ -106,8 +111,11 @@ class MusicPlayerScreen(Screen):
         self.queue = deque()
         self.current_sound = None
         self.is_manually_stopped = False
+        self.playback_position = 0
+        self.pause_pos = 0
+        self.updating_slider = False
 
-        # Initialize settings button
+        # Initialize settings buttons
         self.settings_btn = Button(text="Settings", size_hint_y=None, height=50)
         self.settings_btn.bind(on_release=self.open_settings_screen)
         self.main_layout.add_widget(self.settings_btn)
@@ -142,27 +150,13 @@ class MusicPlayerScreen(Screen):
         # After all the songs are loaded, the scroll widget is added to the parent layout
         self.songs_scroll.add_widget(self.song_layout)
         self.main_layout.add_widget(self.songs_scroll)
+        self.add_widget(self.main_layout)
 
 
         # Initialize playback buttons
-        self.playback_buttons_layout = GridLayout(cols=3, spacing=5, size_hint_y=None)
-
-        play_btn = Button(text="Play", size_hint_y=None, height=50)
-        play_btn.bind(on_press=self.start_demo_queue)
-        self.playback_buttons_layout.add_widget(play_btn)
-
-        skip_btn = Button(text="Skip Track", size_hint_y=None, height=50)
-        skip_btn.bind(on_press=self.skip_track)
-        self.playback_buttons_layout.add_widget(skip_btn)
-
-        stop_btn = Button(text="Stop & Clear", size_hint_y=None, height=50)
-        stop_btn.bind(on_press=self.stop_all)
-        self.playback_buttons_layout.add_widget(stop_btn)
-
-
-        # Adds the parent layout to the screen
-        self.main_layout.add_widget(self.playback_buttons_layout)
-        self.add_widget(self.main_layout)
+        self.playback_controls()
+        self.playback_slider.bind(value=self.seek_song)
+        self.updating_slider = False
 
         self.info_label.text = f"Select a Song"
 
@@ -172,6 +166,124 @@ class MusicPlayerScreen(Screen):
         # Start playing immediately if nothing is currently active
         if not self.current_sound or self.current_sound.state == "stop":
             self.play_next()
+
+    def playback_controls(self):
+        #Main container that will hold the playback
+        self.playback_layout = MDBoxLayout(
+            orientation="vertical",
+            size_hint=(1, None),
+            height="115dp",
+            padding=["15dp", "5dp"],
+            spacing="5dp"
+        )
+
+        #Holds currenlty playing songs
+        self.song_info = MDLabel(
+            text="Select a song",
+            halign="center",
+        )
+        self.playback_layout.add_widget(self.song_info)
+
+        #playback buttons
+        self.controls_layout = MDBoxLayout(
+            orientation="horizontal",
+            size_hint=(1, None),
+            height="45dp",
+            spacing="20dp",
+            adaptive_width = False,
+        )
+
+        self.play_pause_btn = MDIconButton(
+            icon="play",
+            on_release=self.toggle_playback
+        )
+
+        self.skip_btn = MDIconButton(
+            icon = "skip",
+            on_release=self.skip_track
+        )
+
+        self.controls_layout.add_widget(self.play_pause_btn)
+        self.controls_layout.add_widget(self.skip_btn)
+
+        self.playback_layout.add_widget(self.controls_layout)
+
+        #Playback bar
+        self.playback_slider = Slider(
+            min = 0,
+            max = 100,
+            value = 0,
+            size_hint_y = None,
+            height = "20dp"
+        )
+
+        self.playback_layout.add_widget(self.playback_slider)
+        self.main_layout.add_widget(self.playback_layout)
+
+
+    def update_playtime(self,dt):
+        if self.current_sound is None:
+            return
+        if self.current_sound.state != "play":
+            return
+        #Gets current position
+        current_position = self.current_sound.get_pos()
+
+        #Gets the total length of the song
+        song_length = self.current_sound.length
+    
+        if song_length is not None and song_length <= 0:
+            return
+
+        #Tracks playtime with Kivy's clock
+        self.playback_position += dt
+
+        self.updating_slider = True
+        try:
+            self.playback_slider.max = song_length
+            self.playback_slider.value = min(
+                self.playback_position, song_length
+            )
+        finally:
+            self.updating_slider = False
+
+    def toggle_playback(self, instance):
+        if self.current_sound is None:
+            return
+
+        if self.current_sound.state == "play":
+
+            # Save the current estimated position
+            self.pause_pos = self.playback_position
+
+            # Stop the music
+            self.current_sound.stop()
+
+            self.play_pause_btn.icon = "play"
+
+        else:
+
+            # Start playing the song again
+            self.current_sound.play()
+
+            # Resume from the saved position
+            Clock.schedule_once(
+                lambda dt: self.current_sound.seek(self.pause_pos),
+                0.2
+            )
+
+            # Restore our tracked position
+            self.playback_position = self.pause_pos
+
+            self.play_pause_btn.icon = "pause"
+
+    def seek_song(self, instance, value):
+        if self.updating_slider:
+            return
+        if self.current_sound is None:
+            return
+            
+        self.current_sound.seek(value)
 
     def play_next(self, *args):
         # Pop the next track from the queue and play it.
@@ -227,16 +339,6 @@ class MusicPlayerScreen(Screen):
                 self.add_to_queue([os.path.join(self.MUSIC_FOLDER, song_file)])
 
 
-
-
-
-
-
-
-
-
-
-
     def open_settings_screen(self, instance):
         # Stop the audio that is currently playing and transition to settings screen
         self.stop_all()
@@ -250,20 +352,40 @@ class MusicPlayerScreen(Screen):
         # Stops any currently playing songs before starting another
         if self.current_sound:
             self.current_sound.stop()
+            self.current_sound.unload()
+            self.current_sound = None
 
-        # Loads the song into the sound loader
+
+        if hasattr(self, "progress_event"):
+            self.progress_event.cancel()
+
         self.current_sound = SoundLoader.load(song_path)
-        self.check_event = None
 
         if self.current_sound:
             # The file contains audio, play the audio, and update the info label
             self.current_sound.play()
             self.info_label.text = f"Now Playing: {instance.text}"
-            # Check for when audio finishes naturally rather than manual stopping
-            self.check_event = Clock.schedule_interval(self.check_playback, 0.01)
+            self.song_info.text = f"Now Playing: {instance.text}"
+
+        #Resets the slider
+            self.playback_position = 0
+            self.updating_slider = True
+            try:
+                self.playback_slider.value = 0
+                self.playback_slider.max = self.current_sound.length or 100
+            finally:
+                self.updating_slider = False
+
+            #Resets pause position
+            self.pause_pos = 0
+            self.play_pause_btn.icon = "pause"
+
+            # Updaates slider every half second.
+            self.progress_event = Clock.schedule_interval(self.update_playtime, 0.5)
         else:
             # The file ran into an error, print a message to console
             self.info_label.text = "Error loading song"
+            self.song_info.text = "Error loading song"
 
     # Update info label when audio finishes naturally
     def check_playback(self, dt):
