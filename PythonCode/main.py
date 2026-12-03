@@ -11,6 +11,7 @@ from kivymd.uix.button import MDIconButton
 from kivy.uix.label import Label
 from kivymd.uix.label import MDLabel
 from kivy.uix.slider import Slider
+from kivy.metrics import dp
 from kivy.core.audio import SoundLoader
 from kivy.clock import Clock
 from kivy.uix.textinput import TextInput
@@ -59,8 +60,14 @@ class SettingsScreen(Screen):
         self.main_layout.add_widget(self.settings_scroll)
 
         # Initialize close settings button and place it after scroll box
-        self.close_settings_btn = Button(text="Close", size_hint_y=None, height=50)
-        self.close_settings_btn.bind(on_release=self.go_to_main_screen)
+        self.close_settings_btn = Button(
+            text="Close", 
+            size_hint_y=None,
+            height=50
+            )
+        self.close_settings_btn.bind(
+            on_release = self.go_to_main_screen
+        )
         self.main_layout.add_widget(self.close_settings_btn)
 
         # Add main layout to screen
@@ -96,17 +103,6 @@ class MusicPlayerScreen(Screen):
 
         self.clear_widgets()
 
-        # Initialize layout of screen as a whole
-        self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
-
-        self.controls_layout = BoxLayout(
-            orientation = "horizontal",
-            spacing = 20,
-            size_hint = (1, None),
-            height = 60
-        )
-
-
         # Initialize sound loader
         self.queue = deque()
         self.current_sound = None
@@ -115,19 +111,86 @@ class MusicPlayerScreen(Screen):
         self.pause_pos = 0
         self.updating_slider = False
 
+        #Main Screen Layout
+        self.main_layout = BoxLayout(
+            orientation = "vertical",
+            spacing = dp(12),
+            padding = [dp(18), dp(15), dp(18), dp(12)]
+        )
+
+        #Header
+        self.header_layout = BoxLayout(
+            orientation = "horizontal",
+            size_hint_y = None,
+            height=dp(55),
+            spacing=dp(10)
+        )
+        self.title_label = Label(
+            text = "Project Melody",
+            font_size="25sp",
+            color=(0.75, 0.60, 1, 1),
+            halign="left",
+            valign="middle"
+        )
+
+        self.title_label.bind(
+            size = lambda instance, value:
+            setattr(instance, "text_size", value)
+        )
+        self.settings_btn = Button(
+            text="Settings",
+            size_hint=(None, 1),
+            width=dp(90),
+            background_normal="",
+            background_color=(0.30, 0.25, 0.38, 1),
+            color=(1, 1, 1, 1)
+        )
+        self.settings_btn.bind(
+            on_release=self.open_settings_screen
+        )
+
+        self.header_layout.add_widget(self.title_label)
+        self.header_layout.add_widget(self.settings_btn)
+
+        self.main_layout.add_widget(self.header_layout)
+
+        #Music Library
+        self.songs_scroll = ScrollView(
+            size_hint=(1,1),
+            bar_width = dp(5)
+        )
+        self.song_layout = GridLayout(
+            cols = 1,
+            spacing = dp(8),
+            size_hint_y=None,
+            padding=[0, dp(5)]
+        )
+
+        self.song_layout.bind(
+            minimum_height = self.song_layout.setter("height")
+        )
+
+        # Initialize layout of screen as a whole
+        #self.main_layout = BoxLayout(orientation="vertical", spacing=10, padding=10)
+
+        self.controls_layout = BoxLayout(
+            orientation = "horizontal",
+            spacing = 20,
+            size_hint = (1, None),
+            height = 60
+        )
+        
         # Initialize settings buttons
-        self.settings_btn = Button(text="Settings", size_hint_y=None, height=50)
         self.settings_btn.bind(on_release=self.open_settings_screen)
-        self.main_layout.add_widget(self.settings_btn)
 
         # Initialize info label
         self.info_label = Label(text="", size_hint_y=None, height=50)
         self.main_layout.add_widget(self.info_label)
 
         # Initialize music scrollbox widget
-        self.songs_scroll = ScrollView(size_hint=(1, 0.7))
-        self.song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
-        self.song_layout.bind(minimum_height=self.song_layout.setter('height'))
+        #self.songs_scroll = ScrollView(size_hint=(1, 0.7))
+        #self.song_layout = GridLayout(cols=2, spacing=5, size_hint_y=None)
+        #self.song_layout.bind(minimum_height=self.song_layout.setter('height'))
 
         # Verify that the file path exists and contains audio files, then make a button for each song
         found = False
@@ -137,14 +200,29 @@ class MusicPlayerScreen(Screen):
                 if file.lower().endswith(('.mp3', '.wav')):
                     # Music is found, populate scroll box with buttons
                     found = True
-                    btn = Button(text=file, size_hint_y=None, height=40)
+                    btn = Button(
+                        text=f"{file}",
+                        size_hint_y=None,
+                        height=dp(55),
+                        background_normal="",
+                        background_color=(0.15, 0.13,0.19,1),
+                        color =(1,1,1,1),
+                        font_size="15sp",
+                        halign="left",
+                        padding=[dp(15),0]
+                    )
                     btn.bind(on_press=self.play_new_song)
                     self.song_layout.add_widget(btn)
 
 
         if not found:
             # Folder exists, but contains no available audio files
-            placeholder = Button(text="No songs were found", size_hint_y=None, height=40, disabled=True)
+            placeholder = Label(
+                text="No songs were found", 
+                size_hint_y=None, 
+                height=dp(60), 
+                color=(0.67, 0.64, 0.71, 1)
+                )
             self.song_layout.add_widget(placeholder)
 
         # After all the songs are loaded, the scroll widget is added to the parent layout
@@ -169,28 +247,32 @@ class MusicPlayerScreen(Screen):
 
     def playback_controls(self):
         #Main container that will hold the playback
-        self.playback_layout = MDBoxLayout(
+        self.playback_layout = BoxLayout(
             orientation="vertical",
             size_hint=(1, None),
-            height="115dp",
-            padding=["15dp", "5dp"],
-            spacing="5dp"
+            height=dp(145),
+            padding=[dp(12), dp(8)],
+            spacing=dp(5)
         )
 
         #Holds currenlty playing songs
-        self.song_info = MDLabel(
+        self.song_info = Label(
             text="Select a song",
+            font_size="15sp",
+            bold=True,
+            color=(1,1,1,1,),
+            size_hint_y=None,
+            height=dp(30),
             halign="center",
         )
         self.playback_layout.add_widget(self.song_info)
 
         #playback buttons
-        self.controls_layout = MDBoxLayout(
+        self.controls_layout = BoxLayout(
             orientation="horizontal",
             size_hint=(1, None),
-            height="45dp",
-            spacing="20dp",
-            adaptive_width = False,
+            height=dp(45),
+            spacing=dp(20)
         )
 
         self.play_pause_btn = MDIconButton(
@@ -214,7 +296,7 @@ class MusicPlayerScreen(Screen):
             max = 100,
             value = 0,
             size_hint_y = None,
-            height = "20dp"
+            height = dp(25)
         )
 
         self.playback_layout.add_widget(self.playback_slider)
@@ -232,7 +314,7 @@ class MusicPlayerScreen(Screen):
         #Gets the total length of the song
         song_length = self.current_sound.length
     
-        if song_length is not None and song_length <= 0:
+        if song_length is None and song_length <= 0:
             return
 
         #Tracks playtime with Kivy's clock
@@ -439,24 +521,14 @@ class MusicPlayerScreen(Screen):
                 self.current_sound.play()
                 self.text = "Play"
                 self.is_playing = False
-    '''
-    def skip_track(self):
-            if self.playlist:
-                return
-            self.current_index = (self.current_index + 1) % len(self.playlist)
-            self.load_track()
-    '''
-    def previous_track(self):
-        if self.playlist:
-            return
-        self.current_index = (self.current_index - 1) % len(self.playlist)
-        self.load_track()
 
 class MainApp(MDApp):
     folder = StringProperty("")
     folder = "~/Music/"
 
     def build(self):
+        Window.clearcolor = (0.09, 0.08, 0.11,1)
+
         sm = ScreenManager()
         sm.add_widget(MusicPlayerScreen(name='MusicPlayer'))
         sm.add_widget(SettingsScreen(name='Settings'))
