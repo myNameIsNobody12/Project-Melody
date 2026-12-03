@@ -11,6 +11,6 @@
 * will not require internet for playback
 * will be able to scan database to find songs (search by title artist, album)
 * will be able to search in playlist for songs
-* Shall use Microsoft SQL for the databases construction
+* Shall use SQLite 3 for the databases construction
 * Shall use Python for the framework
 * will be stylistically customizable 
