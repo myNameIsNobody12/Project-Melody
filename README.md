@@ -6,10 +6,12 @@ This project aimed to build an open sourced music app using SQLite 3 to locally 
 
 ## **Requirements:**
 
-For this project most of the libraries needed are found in python natively, however users will have to install the kivy library, if this is not already on your computer you can add it using:
+For this project most of the libraries needed are found in python natively, however users will have to install the kivy, kivymd, and plyer libraries, if these are not already on your computer you can add them using the following commands:
 
 ```
 pip install kivy
+pip install kivymd
+pip install plyer
 ```
 
 ## **Database Version:**
